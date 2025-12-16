@@ -1,0 +1,660 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <title>Rth – V2 Paroi</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#10131b">
+
+  <style>
+    :root{--bg:#0b0c10;--card:#15192a;--card2:#111426;--txt:#eef1ff;--mut:#a7add6;--acc:#5dd6ff;--bd:rgba(255,255,255,.10);--bad:#ff6b6b;}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:-apple-system,system-ui,Segoe UI,Roboto,Arial;background:linear-gradient(180deg,#0b0c10,#070812);color:var(--txt)}
+    header{padding:14px 14px 10px;position:sticky;top:0;background:rgba(11,12,16,.88);backdrop-filter:blur(10px);border-bottom:1px solid rgba(255,255,255,.06);z-index:10}
+    h1{margin:0;font-size:18px}
+    .sub{margin-top:4px;color:var(--mut);font-size:13px}
+    main{padding:12px;max-width:1050px;margin:auto}
+    .grid{display:grid;grid-template-columns:1fr;gap:12px}
+    .card{background:rgba(21,25,42,.9);border:1px solid rgba(255,255,255,.07);border-radius:16px;padding:12px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+    .row.between{justify-content:space-between;align-items:center}
+    label{display:block;font-size:12px;color:var(--mut);margin:0 0 6px}
+    input,select,button,textarea{
+      width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--bd);
+      background:#0f1120;color:var(--txt);font-size:15px;outline:none
+    }
+    textarea{min-height:84px;resize:vertical}
+    button{cursor:pointer;border:1px solid rgba(93,214,255,.35);background:rgba(93,214,255,.12)}
+    button:active{transform:translateY(1px)}
+    .btn2{border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.08)}
+    .danger{border-color:rgba(255,107,107,.35);background:rgba(255,107,107,.10)}
+    .pill{display:inline-block;padding:2px 8px;border-radius:999px;border:1px solid rgba(93,214,255,.35);color:var(--acc);font-size:12px}
+    .kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+    @media(max-width:720px){.kpi{grid-template-columns:1fr 1fr}}
+    .box{padding:12px;border-radius:14px;border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.05)}
+    .mut{color:var(--mut);font-size:12px}
+    .val{font-size:20px;font-weight:650;margin-top:4px}
+    .unit{color:var(--mut);font-size:12px;margin-left:6px}
+    .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    @media(max-width:900px){.two{grid-template-columns:1fr}}
+    .cols{display:grid;grid-template-columns:1.2fr .7fr .7fr;gap:10px;align-items:end}
+    @media(max-width:720px){.cols{grid-template-columns:1fr 1fr}}
+    table{width:100%;border-collapse:collapse;margin-top:10px}
+    th,td{padding:9px 8px;border-bottom:1px solid rgba(255,255,255,.07);font-size:13px;vertical-align:top}
+    th{color:var(--mut);font-weight:600}
+    .right{text-align:right}
+    .small{font-size:12px;color:var(--mut)}
+    .warn{color:var(--bad);font-weight:650}
+    .toolbar{display:flex;gap:10px;flex-wrap:wrap}
+    .toolbar > *{flex:1 1 180px}
+    .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:12px}
+    @media print{
+      header,.noprint{display:none !important}
+      body{background:#fff;color:#000}
+      .card{box-shadow:none;background:#fff;border:1px solid #ccc}
+      input,select,button,textarea{border:1px solid #ccc}
+    }
+  </style>
+</head>
+
+<body>
+<header>
+  <div class="row between">
+    <div>
+      <h1>Rth – V2 <span class="pill">paroi + compare</span></h1>
+      <div class="sub">R = Σ(e/λ) + Rsi + Rse • U = 1/R • Sauvegarde + PDF + JSON • Offline</div>
+    </div>
+    <div class="toolbar noprint" style="min-width:300px">
+      <button class="btn2" id="printBtn">PDF / Imprimer</button>
+      <button class="btn2" id="exportBtn">Exporter JSON</button>
+      <button class="btn2" id="importBtn">Importer JSON</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="grid">
+
+    <section class="card noprint">
+      <div class="row">
+        <div style="flex:2 1 220px">
+          <label>Projet (nom)</label>
+          <input id="projectName" placeholder="ex: Toiture maison – 160 PIR + 60 fibre" />
+        </div>
+        <div style="flex:1 1 180px">
+          <label>Charger un projet</label>
+          <select id="projectSelect"></select>
+        </div>
+        <div style="flex:1 1 180px">
+          <label>&nbsp;</label>
+          <button id="newProjectBtn">Nouveau</button>
+        </div>
+        <div style="flex:1 1 180px">
+          <label>&nbsp;</label>
+          <button id="deleteProjectBtn" class="danger btn2">Supprimer</button>
+        </div>
+      </div>
+      <div class="small">Tout est stocké localement sur l’iPhone (aucun cloud). Export JSON si tu veux partager / archiver.</div>
+    </section>
+
+    <section class="card noprint">
+      <div class="row">
+        <div style="flex:2 1 360px">
+          <label>Bibliothèque matériaux (λ) – recherche</label>
+          <input id="matSearch" placeholder="ex: PIR, fibre, cellulose, OSB, plâtre…" />
+        </div>
+        <div style="flex:1 1 220px">
+          <label>Résultats (tap pour appliquer sur la couche sélectionnée)</label>
+          <select id="matResults"></select>
+        </div>
+        <div style="flex:1 1 220px">
+          <label>Couche ciblée</label>
+          <select id="targetLayer"></select>
+        </div>
+      </div>
+      <div class="small">Astuce : sélectionne d’abord la couche, puis choisis un matériau → λ se remplit automatiquement.</div>
+    </section>
+
+    <div class="two">
+      <section class="card" id="panelA">
+        <div class="row between">
+          <div>
+            <div style="font-weight:700">Paroi A</div>
+            <div class="small">Couches + Rsi/Rse</div>
+          </div>
+          <div class="row noprint" style="gap:10px">
+            <button class="btn2" data-add="A">+ Couche</button>
+            <button class="btn2 danger" data-reset="A">Reset</button>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:10px">
+          <div style="flex:1 1 200px">
+            <label>Type de paroi</label>
+            <select data-paroi="A">
+              <option value="mur">Mur vertical</option>
+              <option value="toiture">Toiture</option>
+              <option value="plancher">Plancher bas</option>
+              <option value="custom">Custom</option>
+            </select>
+          </div>
+          <div style="flex:1 1 200px">
+            <label>Rsi</label>
+            <input data-rsi="A" inputmode="decimal" />
+          </div>
+          <div style="flex:1 1 200px">
+            <label>Rse</label>
+            <input data-rse="A" inputmode="decimal" />
+          </div>
+        </div>
+
+        <div id="layersA" style="margin-top:12px"></div>
+
+        <div class="kpi" style="margin-top:12px">
+          <div class="box"><div class="mut">R couches</div><div class="val"><span id="rIsoA">—</span><span class="unit">m²·K/W</span></div></div>
+          <div class="box"><div class="mut">R total</div><div class="val"><span id="rTotA">—</span><span class="unit">m²·K/W</span></div></div>
+          <div class="box"><div class="mut">U</div><div class="val"><span id="uA">—</span><span class="unit">W/m²·K</span></div></div>
+          <div class="box"><div class="mut">Épaisseur</div><div class="val"><span id="eA">—</span><span class="unit">mm</span></div></div>
+        </div>
+
+        <table>
+          <thead><tr><th>Couche</th><th class="right">e (mm)</th><th class="right">λ</th><th class="right">R</th></tr></thead>
+          <tbody id="sumA"></tbody>
+        </table>
+      </section>
+
+      <section class="card" id="panelB">
+        <div class="row between">
+          <div>
+            <div style="font-weight:700">Paroi B</div>
+            <div class="small">Comparaison (optionnel)</div>
+          </div>
+          <div class="row noprint" style="gap:10px">
+            <button class="btn2" data-add="B">+ Couche</button>
+            <button class="btn2 danger" data-reset="B">Reset</button>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:10px">
+          <div style="flex:1 1 200px">
+            <label>Type de paroi</label>
+            <select data-paroi="B">
+              <option value="mur">Mur vertical</option>
+              <option value="toiture">Toiture</option>
+              <option value="plancher">Plancher bas</option>
+              <option value="custom">Custom</option>
+            </select>
+          </div>
+          <div style="flex:1 1 200px">
+            <label>Rsi</label>
+            <input data-rsi="B" inputmode="decimal" />
+          </div>
+          <div style="flex:1 1 200px">
+            <label>Rse</label>
+            <input data-rse="B" inputmode="decimal" />
+          </div>
+        </div>
+
+        <div id="layersB" style="margin-top:12px"></div>
+
+        <div class="kpi" style="margin-top:12px">
+          <div class="box"><div class="mut">R couches</div><div class="val"><span id="rIsoB">—</span><span class="unit">m²·K/W</span></div></div>
+          <div class="box"><div class="mut">R total</div><div class="val"><span id="rTotB">—</span><span class="unit">m²·K/W</span></div></div>
+          <div class="box"><div class="mut">U</div><div class="val"><span id="uB">—</span><span class="unit">W/m²·K</span></div></div>
+          <div class="box"><div class="mut">Épaisseur</div><div class="val"><span id="eB">—</span><span class="unit">mm</span></div></div>
+        </div>
+
+        <table>
+          <thead><tr><th>Couche</th><th class="right">e (mm)</th><th class="right">λ</th><th class="right">R</th></tr></thead>
+          <tbody id="sumB"></tbody>
+        </table>
+      </section>
+    </div>
+
+    <section class="card">
+      <div class="row between">
+        <div>
+          <b>Comparaison rapide</b>
+          <div class="small">ΔU = U(A) – U(B) (négatif = B meilleur)</div>
+        </div>
+        <div class="box" style="min-width:220px">
+          <div class="mut">ΔU</div>
+          <div class="val"><span id="dU">—</span><span class="unit">W/m²·K</span></div>
+        </div>
+      </div>
+      <div class="small"><span class="warn">Note :</span> Rsi/Rse ici = valeurs usuelles simplifiées. En “custom”, tu mets les valeurs que tu utilises en pratique.</div>
+    </section>
+
+  </div>
+</main>
+
+<script>
+  // PWA offline
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(()=>{});
+
+  // Rsi/Rse presets (valeurs usuelles simplifiées)
+  const R_SI = { mur: 0.13, toiture: 0.10, plancher: 0.17 };
+  const R_SE = { mur: 0.04, toiture: 0.04, plancher: 0.04 };
+
+  // Bibliothèque λ (tu peux en ajouter à la pelle)
+  const MATERIALS = [
+    { name:"PIR (0,022)", lambda:0.022 },
+    { name:"PUR (0,025)", lambda:0.025 },
+    { name:"EPS (0,038)", lambda:0.038 },
+    { name:"XPS (0,034)", lambda:0.034 },
+    { name:"Laine minérale (0,035)", lambda:0.035 },
+    { name:"Laine minérale (0,040)", lambda:0.040 },
+    { name:"Fibre de bois (0,045)", lambda:0.045 },
+    { name:"Cellulose / ouate (0,039)", lambda:0.039 },
+    { name:"Liège (0,040)", lambda:0.040 },
+    { name:"Verre cellulaire (0,050)", lambda:0.050 },
+    { name:"OSB (0,13)", lambda:0.13 },
+    { name:"Bois résineux (0,13)", lambda:0.13 },
+    { name:"Placo / plâtre (0,25)", lambda:0.25 },
+    { name:"Brique pleine (0,77)", lambda:0.77 },
+    { name:"Béton (1,75)", lambda:1.75 },
+    { name:"Air immobile (≈0,025) (info)", lambda:0.025 }
+  ];
+
+  const LS_KEY = "rth_v2_projects";
+  const LS_ACTIVE = "rth_v2_active_project";
+
+  const $ = (sel)=>document.querySelector(sel);
+  const fmt = (x,d=3)=>Number.isFinite(x)?x.toFixed(d).replace(/\.?0+$/,""):"—";
+  const toNum = (v)=>{ const s=String(v??"").trim().replace(",","."); const x=Number(s); return Number.isFinite(x)?x:NaN; };
+
+  function defaultWall(){
+    return {
+      paroi:"mur",
+      rsi:R_SI.mur,
+      rse:R_SE.mur,
+      layers:[{name:"Isolant", e_mm:120, lambda:0.035}]
+    };
+  }
+
+  function defaultProject(name="Nouveau projet"){
+    return { name, A: defaultWall(), B: defaultWall() };
+  }
+
+  function loadProjects(){
+    try{
+      const raw=localStorage.getItem(LS_KEY);
+      const obj=raw?JSON.parse(raw):{};
+      return (obj && typeof obj==="object") ? obj : {};
+    }catch{ return {}; }
+  }
+  function saveProjects(p){ localStorage.setItem(LS_KEY, JSON.stringify(p)); }
+
+  function getActiveId(){ return localStorage.getItem(LS_ACTIVE) || "p1"; }
+  function setActiveId(id){ localStorage.setItem(LS_ACTIVE, id); }
+
+  let projects = loadProjects();
+  if (Object.keys(projects).length===0){
+    projects["p1"]=defaultProject("Projet 1");
+    saveProjects(projects);
+    setActiveId("p1");
+  }
+
+  function current(){ return projects[getActiveId()]; }
+
+  function ensureRsiRse(side){
+    const w=current()[side];
+    if (w.paroi!=="custom"){
+      w.rsi = R_SI[w.paroi] ?? w.rsi;
+      w.rse = R_SE[w.paroi] ?? w.rse;
+    }
+  }
+
+  function layerCard(side, idx, layer){
+    const wrap=document.createElement("div");
+    wrap.className="card";
+    wrap.style.background="rgba(255,255,255,.04)";
+    wrap.style.borderRadius="14px";
+    wrap.style.padding="12px";
+    wrap.innerHTML=`
+      <div class="cols">
+        <div>
+          <label>Nom</label>
+          <input data-side="${side}" data-idx="${idx}" data-k="name" value="${escapeHtml(layer.name||"Couche")}" placeholder="ex: PIR, fibre de bois…">
+        </div>
+        <div>
+          <label>Épaisseur (mm)</label>
+          <input data-side="${side}" data-idx="${idx}" data-k="e_mm" inputmode="decimal" value="${layer.e_mm ?? ""}" placeholder="ex: 120">
+        </div>
+        <div>
+          <label>λ (W/m·K)</label>
+          <input data-side="${side}" data-idx="${idx}" data-k="lambda" inputmode="decimal" value="${layer.lambda ?? ""}" placeholder="ex: 0.035">
+        </div>
+      </div>
+      <div class="row between" style="margin-top:10px">
+        <div class="small">R couche: <b id="r_${side}_${idx}">—</b> m²·K/W</div>
+        <button class="btn2 danger noprint" data-side="${side}" data-idx="${idx}" data-act="del" style="max-width:220px">Supprimer</button>
+      </div>
+    `;
+    return wrap;
+  }
+
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;" }[m]));
+  }
+
+  function render(){
+    // project UI
+    $("#projectName").value = current().name;
+
+    // project select
+    const sel=$("#projectSelect");
+    sel.innerHTML="";
+    Object.entries(projects).forEach(([id,p])=>{
+      const opt=document.createElement("option");
+      opt.value=id; opt.textContent=p.name || id;
+      if (id===getActiveId()) opt.selected=true;
+      sel.appendChild(opt);
+    });
+
+    // panels
+    ["A","B"].forEach(side=>{
+      ensureRsiRse(side);
+      const w=current()[side];
+
+      document.querySelector(`[data-paroi="${side}"]`).value = w.paroi;
+      document.querySelector(`[data-rsi="${side}"]`).value = fmt(w.rsi,3);
+      document.querySelector(`[data-rse="${side}"]`).value = fmt(w.rse,3);
+
+      // layers render
+      const box = side==="A" ? $("#layersA") : $("#layersB");
+      box.innerHTML="";
+      w.layers.forEach((layer,i)=> box.appendChild(layerCard(side,i,layer)));
+    });
+
+    // target layer selector for library
+    const t=$("#targetLayer");
+    t.innerHTML="";
+    ["A","B"].forEach(side=>{
+      current()[side].layers.forEach((_,i)=>{
+        const opt=document.createElement("option");
+        opt.value = `${side}:${i}`;
+        opt.textContent = `Paroi ${side} – couche ${i+1}`;
+        t.appendChild(opt);
+      });
+    });
+
+    updateMaterialResults();
+    calcAll();
+    persist();
+  }
+
+  function calcWall(side){
+    const w=current()[side];
+    const rsi = toNum(document.querySelector(`[data-rsi="${side}"]`).value);
+    const rse = toNum(document.querySelector(`[data-rse="${side}"]`).value);
+    w.rsi = Number.isFinite(rsi) ? rsi : w.rsi;
+    w.rse = Number.isFinite(rse) ? rse : w.rse;
+
+    let rIso=0, eTot=0;
+    const tbody = side==="A" ? $("#sumA") : $("#sumB");
+    tbody.innerHTML="";
+
+    w.layers.forEach((layer,i)=>{
+      const e = Number(layer.e_mm);
+      const lam = Number(layer.lambda);
+      const r = (Number.isFinite(e) && Number.isFinite(lam) && lam>0) ? ((e/1000)/lam) : NaN;
+
+      if (Number.isFinite(r)) rIso += r;
+      if (Number.isFinite(e)) eTot += e;
+
+      const rc = document.getElementById(`r_${side}_${i}`);
+      if (rc) rc.textContent = fmt(r,3);
+
+      const tr=document.createElement("tr");
+      tr.innerHTML = `
+        <td>${escapeHtml(layer.name||"Couche")}</td>
+        <td class="right">${Number.isFinite(e)?fmt(e,0):"—"}</td>
+        <td class="right">${Number.isFinite(lam)?fmt(lam,3):"—"}</td>
+        <td class="right"><b>${Number.isFinite(r)?fmt(r,3):"—"}</b></td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    const rTot = rIso + (Number.isFinite(w.rsi)?w.rsi:0) + (Number.isFinite(w.rse)?w.rse:0);
+    const u = rTot>0 ? 1/rTot : NaN;
+
+    $(`#rIso${side}`).textContent = rIso>0 ? fmt(rIso,3) : "—";
+    $(`#rTot${side}`).textContent = rTot>0 ? fmt(rTot,3) : "—";
+    $(`#u${side}`).textContent    = Number.isFinite(u) ? fmt(u,3) : "—";
+    $(`#e${side}`).textContent    = Number.isFinite(eTot) ? fmt(eTot,0) : "—";
+
+    return { rIso, rTot, u, eTot };
+  }
+
+  function calcAll(){
+    const a=calcWall("A");
+    const b=calcWall("B");
+    const dU = (Number.isFinite(a.u) && Number.isFinite(b.u)) ? (a.u - b.u) : NaN;
+    $("#dU").textContent = Number.isFinite(dU) ? fmt(dU,3) : "—";
+  }
+
+  function persist(){
+    saveProjects(projects);
+  }
+
+  // --- Material library search
+  function updateMaterialResults(){
+    const q = ($("#matSearch").value || "").toLowerCase().trim();
+    const res = $("#matResults");
+    const list = MATERIALS
+      .filter(m => !q || m.name.toLowerCase().includes(q))
+      .slice(0, 40);
+
+    res.innerHTML="";
+    list.forEach((m, idx)=>{
+      const opt=document.createElement("option");
+      opt.value = String(idx);
+      opt.textContent = `${m.name} — λ=${m.lambda}`;
+      res.appendChild(opt);
+    });
+    if (list.length===0){
+      const opt=document.createElement("option");
+      opt.value=""; opt.textContent="Aucun résultat";
+      res.appendChild(opt);
+    }
+  }
+
+  function applySelectedMaterial(){
+    const res=$("#matResults");
+    const q = ($("#matSearch").value || "").toLowerCase().trim();
+    const list = MATERIALS.filter(m => !q || m.name.toLowerCase().includes(q)).slice(0, 40);
+    if (!list.length) return;
+
+    const picked = list[Math.max(0, res.selectedIndex)];
+    if (!picked) return;
+
+    const [side, idxStr] = ($("#targetLayer").value || "A:0").split(":");
+    const idx = Number(idxStr);
+    if (!["A","B"].includes(side) || !Number.isFinite(idx)) return;
+    const w=current()[side];
+    if (!w.layers[idx]) return;
+
+    w.layers[idx].lambda = picked.lambda;
+    // si nom de couche générique, on met aussi le nom du matériau
+    if (!w.layers[idx].name || w.layers[idx].name.toLowerCase().includes("couche") || w.layers[idx].name.toLowerCase().includes("isolant")){
+      w.layers[idx].name = picked.name.replace(/\s*\(.*?\)\s*/g,"").trim();
+    }
+    render();
+  }
+
+  // --- Events
+  document.addEventListener("input",(e)=>{
+    const t=e.target;
+
+    if (t.id==="projectName"){
+      current().name = t.value;
+      render();
+      return;
+    }
+
+    if (t.id==="matSearch"){
+      updateMaterialResults();
+      return;
+    }
+
+    const side=t.dataset?.side;
+    const idx=Number(t.dataset?.idx);
+    const k=t.dataset?.k;
+    if (side && Number.isFinite(idx) && k){
+      const layer=current()[side].layers[idx];
+      if (!layer) return;
+      if (k==="name") layer.name = t.value;
+      if (k==="e_mm") layer.e_mm = Number(String(t.value).replace(",","."));
+      if (k==="lambda") layer.lambda = Number(String(t.value).replace(",","."));
+      calcAll(); persist();
+      return;
+    }
+
+    const rsiSide=t.dataset?.rsi;
+    if (rsiSide){ calcAll(); persist(); return; }
+    const rseSide=t.dataset?.rse;
+    if (rseSide){ calcAll(); persist(); return; }
+  });
+
+  document.addEventListener("change",(e)=>{
+    const t=e.target;
+
+    if (t.id==="projectSelect"){
+      setActiveId(t.value);
+      render();
+      return;
+    }
+
+    if (t.id==="matResults" || t.id==="targetLayer"){
+      // rien
+      return;
+    }
+
+    const paroiSide=t.dataset?.paroi;
+    if (paroiSide){
+      const w=current()[paroiSide];
+      w.paroi = t.value;
+      ensureRsiRse(paroiSide);
+      render();
+      return;
+    }
+  });
+
+  document.addEventListener("click",(e)=>{
+    const t=e.target;
+
+    if (t.id==="printBtn"){
+      window.print();
+      return;
+    }
+    if (t.id==="exportBtn"){
+      const blob = new Blob([JSON.stringify(current(), null, 2)], {type:"application/json"});
+      const url = URL.createObjectURL(blob);
+      const a=document.createElement("a");
+      a.href=url;
+      a.download = (current().name || "rth-projet").replace(/[^\w\- ]+/g,"").trim().replace(/\s+/g,"_") + ".json";
+      document.body.appendChild(a); a.click(); a.remove();
+      URL.revokeObjectURL(url);
+      return;
+    }
+    if (t.id==="importBtn"){
+      const inp=document.createElement("input");
+      inp.type="file"; inp.accept="application/json";
+      inp.onchange=async ()=>{
+        const file=inp.files?.[0];
+        if(!file) return;
+        const text=await file.text();
+        try{
+          const obj=JSON.parse(text);
+          // sauvegarde dans un nouveau projet
+          const id="p"+Date.now();
+          projects[id]=obj;
+          setActiveId(id);
+          saveProjects(projects);
+          render();
+        }catch{
+          alert("JSON invalide.");
+        }
+      };
+      inp.click();
+      return;
+    }
+
+    if (t.id==="newProjectBtn"){
+      const id="p"+Date.now();
+      projects[id]=defaultProject("Nouveau projet");
+      setActiveId(id);
+      saveProjects(projects);
+      render();
+      return;
+    }
+
+    if (t.id==="deleteProjectBtn"){
+      const id=getActiveId();
+      delete projects[id];
+      const keys=Object.keys(projects);
+      if (keys.length===0){
+        projects["p1"]=defaultProject("Projet 1");
+        setActiveId("p1");
+      }else{
+        setActiveId(keys[0]);
+      }
+      saveProjects(projects);
+      render();
+      return;
+    }
+
+    // add/reset per panel
+    const addSide=t.dataset?.add;
+    if (addSide){
+      current()[addSide].layers.push({name:"Couche", e_mm:60, lambda:0.040});
+      render();
+      return;
+    }
+    const resetSide=t.dataset?.reset;
+    if (resetSide){
+      current()[resetSide]=defaultWall();
+      render();
+      return;
+    }
+
+    // delete layer
+    const act=t.dataset?.act;
+    const side=t.dataset?.side;
+    const idx=Number(t.dataset?.idx);
+    if (act==="del" && ["A","B"].includes(side) && Number.isFinite(idx)){
+      const w=current()[side];
+      w.layers.splice(idx,1);
+      if (w.layers.length===0) w.layers.push({name:"Isolant", e_mm:120, lambda:0.035});
+      render();
+      return;
+    }
+  });
+
+  // Apply material on double tap / quick action: simple click on results
+  document.getElementById("matResults").addEventListener("dblclick", applySelectedMaterial);
+  document.getElementById("matResults").addEventListener("change", ()=>{ /* tu peux aussi cliquer “Appliquer” si tu veux */ });
+
+  // click on the label area? -> add a visible apply button via long press not trivial; keep simple:
+  document.getElementById("matResults").addEventListener("click", ()=>{ /* sur iPhone: tape puis change: */ });
+
+  // On iPhone, change + a small helper button:
+  const helper = document.createElement("div");
+  helper.className="row noprint";
+  helper.style.marginTop="10px";
+  helper.innerHTML = `<button class="btn2" id="applyMatBtn">Appliquer le matériau sélectionné</button>`;
+  document.querySelectorAll(".card")[1].appendChild(helper);
+  document.getElementById("applyMatBtn").addEventListener("click", applySelectedMaterial);
+
+  // init
+  updateMaterialResults();
+  render();
+</script>
+</body>
+</html>
